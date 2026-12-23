@@ -86,10 +86,15 @@ def plug(eq, q):
 def show(l, v, u):
     line((l + " = " + nice(v) + " " + u).strip())
 
+# lets you work it out before the answer shows
+def try_it():
+    input("Try it, then [enter] ")
+
 # 1) equation 2) numbers in 3) answer
 def solve(eq, q, v, u):
     line("1) " + eq)
     line("2) " + plug(eq, q))
+    try_it()
     show("3) " + eq[:eq.find("=")], v, u)
 
 # same, for a square root
@@ -119,6 +124,7 @@ def solve_time(names, q):
     eq = "t=(-" + v0 + "+-sqrt(D))/a"
     line("4) " + eq)
     line("5) " + plug(eq, q))
+    try_it()
     r = math.sqrt(D)
     good = []
     for t in ((-s + r) / a, (-s - r) / a):
@@ -245,6 +251,8 @@ def rot_v():
     else:
         solve("w=v/r", q, v / r, "rad/s")
 
+print("Study aid: try each step")
+print("yourself, then check it")
 pick("PHYSIX: ROTATION", [
     ("Angular Kinematics", [
         ("w = w0 + a t", ang1),

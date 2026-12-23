@@ -92,10 +92,15 @@ def plug(eq, q):
 def show(l, v, u):
     line((l + " = " + nice(v) + " " + u).strip())
 
+# lets you work it out before the answer shows
+def try_it():
+    input("Try it, then [enter] ")
+
 # 1) equation 2) numbers in 3) answer
 def solve(eq, q, v, u):
     line("1) " + eq)
     line("2) " + plug(eq, q))
+    try_it()
     show("3) " + eq[:eq.find("=")], v, u)
 
 def spring():
@@ -115,7 +120,6 @@ def spring():
     solve("f=1/T", q, 1 / T, "Hz")
     solve("w=sqrt(k/m)", q, w, "rad/s")
     if A is not None:
-        pause()
         print("Fastest at the middle")
         solve("vmax=w*A", q, w * A, "m/s")
         print("Most accel at the ends")
@@ -153,7 +157,6 @@ def shm():
     print("Angle p, phi in radians")
     solve("p=w*t+phi", q, p, "rad")
     solve("x=A*cos(p)", q, A * math.cos(p), "m")
-    pause()
     solve("v=-A*w*sin(p)", q, -A * w * math.sin(p), "m/s")
     solve("a=-A*w^2*cos(p)", q, -A * w * w * math.cos(p), "m/s^2")
 
@@ -179,6 +182,8 @@ def one_shut():
     print("Only odd n fit")
     harmonics("f=n*v/(4*L)", 4, 2)
 
+print("Study aid: try each step")
+print("yourself, then check it")
 pick("PHYSIX: HARMONIX", [
     ("Spring", spring),
     ("T = 2pi sqrt(L/g)", pendulum),

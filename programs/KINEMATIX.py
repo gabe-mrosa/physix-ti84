@@ -92,10 +92,15 @@ def plug(eq, q):
 def show(l, v, u):
     line((l + " = " + nice(v) + " " + u).strip())
 
+# lets you work it out before the answer shows
+def try_it():
+    input("Try it, then [enter] ")
+
 # 1) equation 2) numbers in 3) answer
 def solve(eq, q, v, u):
     line("1) " + eq)
     line("2) " + plug(eq, q))
+    try_it()
     show("3) " + eq[:eq.find("=")], v, u)
 
 # same, for a square root
@@ -125,6 +130,7 @@ def solve_time(names, q):
     eq = "t=(-" + v0 + "+-sqrt(D))/a"
     line("4) " + eq)
     line("5) " + plug(eq, q))
+    try_it()
     r = math.sqrt(D)
     good = []
     for t in ((-s + r) / a, (-s - r) / a):
@@ -206,10 +212,8 @@ def proj():
     s2 = round(math.sin(math.radians(2 * th)), 10)
     print("Time in air")
     solve("t=2*v0*sin(th)/g", q, 2 * v0 * s / G, "s")
-    pause()
     print("Range")
     solve("R=v0^2*sin(2*th)/g", q, v0 * v0 * s2 / G, "m")
-    pause()
     print("Max height")
     solve("h=(v0*sin(th))^2/(2*g)", q, (v0 * s) ** 2 / (2 * G), "m")
 
@@ -384,6 +388,8 @@ def ref():
     print("Spring: T=2pi sqrt(m/k)")
     print("Spring force: F = -k x")
 
+print("Study aid: try each step")
+print("yourself, then check it")
 pick("PHYSIX: KINEMATIX", [
     ("Kinematics", [
         ("v = v0 + a t", kin1),

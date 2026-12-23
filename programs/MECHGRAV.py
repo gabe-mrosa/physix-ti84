@@ -86,10 +86,15 @@ def plug(eq, q):
 def show(l, v, u):
     line((l + " = " + nice(v) + " " + u).strip())
 
+# lets you work it out before the answer shows
+def try_it():
+    input("Try it, then [enter] ")
+
 # 1) equation 2) numbers in 3) answer
 def solve(eq, q, v, u):
     line("1) " + eq)
     line("2) " + plug(eq, q))
+    try_it()
     show("3) " + eq[:eq.find("=")], v, u)
 
 G = 6.674e-11
@@ -126,7 +131,6 @@ def elastic():
     q = {"m1": m1, "m2": m2, "v1": v1, "v2": v2}
     solve("v1f=((m1-m2)*v1+2*m2*v2)/(m1+m2)", q,
           ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2), "m/s")
-    pause()
     solve("v2f=((m2-m1)*v2+2*m1*v1)/(m1+m2)", q,
           ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2), "m/s")
 
@@ -196,6 +200,8 @@ def torque():
         s = round(math.sin(math.radians(th)), 10)
         solve("tau=r*F*sin(th)", {"r": r, "F": F, "th": th}, r * F * s, "N m")
 
+print("Study aid: try each step")
+print("yourself, then check it")
 pick("PHYSIX: MECHGRAV", [
     ("Momentum and Impulse", [
         ("p = m v", momentum),

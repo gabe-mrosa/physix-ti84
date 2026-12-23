@@ -92,10 +92,15 @@ def plug(eq, q):
 def show(l, v, u):
     line((l + " = " + nice(v) + " " + u).strip())
 
+# lets you work it out before the answer shows
+def try_it():
+    input("Try it, then [enter] ")
+
 # 1) equation 2) numbers in 3) answer
 def solve(eq, q, v, u):
     line("1) " + eq)
     line("2) " + plug(eq, q))
+    try_it()
     show("3) " + eq[:eq.find("=")], v, u)
 
 # same, for a square root
@@ -217,6 +222,8 @@ def waves():
         solve("lam=v/f", q, v / f, "m")
     solve("T=1/f", q, 1 / f, "s")
 
+print("Study aid: try each step")
+print("yourself, then check it")
 pick("PHYSIX: FLUIDS", [
     ("Pressure", [
         ("P = F / A", press_area),

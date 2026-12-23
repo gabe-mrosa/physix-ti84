@@ -1,7 +1,9 @@
 import math
 
+W = 26  # screen width
+
 def pause():
-    input("--- Enter ---")
+    input("[enter] ")
 
 def num(t):
     while True:
@@ -11,161 +13,191 @@ def num(t):
         try:
             return float(s)
         except (ValueError, TypeError):
-            print("bad")
+            print("not a number")
+
+# print s, cut to fit the screen
+def line(s):
+    while len(s) > W:
+        print(s[:W])
+        s = s[W:]
+    print(s)
+
+# number -> short text, 4 decimals or 3.7e-7
+def nice(x):
+    if x == 0:
+        return "0"
+    if x < 0:
+        return "-" + nice(-x)
+    if x < 0.01 or x >= 1000000:
+        e = int(math.floor(math.log(x) / math.log(10) + 1e-9))
+        return nice(x / 10.0 ** e) + "e" + str(e)
+    n = int(x * 10000 + 0.5)
+    s = str(n // 10000)
+    d = str(10000 + n % 10000)[1:]
+    while d and d[-1] == "0":
+        d = d[:-1]
+    return s + "." + d if d else s
+
+# put the known values q into eq
+def plug(eq, q):
+    i = eq.find("=") + 1
+    out = eq[:i]
+    w = ""
+    for c in eq[i:] + " ":
+        if c.isalpha() or c.isdigit():
+            w += c
+        else:
+            if q.get(w) is not None:
+                w = nice(q[w])
+                if w[0] == "-":
+                    w = "(" + w + ")"
+            out += w + c
+            w = ""
+    return out[:-1]
 
 def show(l, v, u):
-    if v is not None:
-        print(l, "=", round(v, 4), u)
-    else:
-        print(l, "= ?")
+    line((l + " = " + nice(v) + " " + u).strip())
+
+# 1) equation 2) numbers in 3) answer
+def solve(eq, q, v, u):
+    line("1) " + eq)
+    line("2) " + plug(eq, q))
+    show("3) " + eq[:eq.find("=")], v, u)
+
+def missing(vals):
+    if None in vals:
+        print("missing value(s)")
+        pause()
+        return True
+    return False
 
 # ---------- MENU ----------
 def menu():
     while True:
-        print("")
-        print("MECHANICS CORE")
-        print("1) Momentum and Impulse")
-        print("2) Collisions")
-        print("3) Circular Motion")
-        print("4) Gravitation")
-        print("5) Torque")
-        print("0) Quit")
-        print("")
+        print("\nPHYSIX: MECHGRAV")
+        print("1 Momentum and Impulse")
+        print("2 Collisions")
+        print("3 Circular Motion")
+        print("4 Gravitation")
+        print("5 Torque")
+        print("0 Quit")
 
         c = input(">")
 
-        if c == "1":
-            momentum()
-        elif c == "2":
-            collisions()
-        elif c == "3":
-            circular()
-        elif c == "4":
-            gravitation()
-        elif c == "5":
-            torque()
-        elif c == "0":
-            break
+        try:
+            if c == "1":
+                momentum()
+            elif c == "2":
+                collisions()
+            elif c == "3":
+                circular()
+            elif c == "4":
+                gravitation()
+            elif c == "5":
+                torque()
+            elif c == "0":
+                break
+        except ZeroDivisionError:
+            print("undefined (div by 0)")
+            pause()
 
 # ---------- MOMENTUM ----------
 def momentum():
-    print("")
-    print("Momentum and Impulse")
-    print("p = m v")
-    print("J = F t")
-    print("dp = m (v2 - v1)")
-    print("")
+    print("\nMOMENTUM AND IMPULSE")
+    print("1 p = m v")
+    print("2 J = F t")
+    print("3 dp = m (v2 - v1)")
 
-    c = input("1 p  2 J  3 dp: ")
+    c = input(">")
 
     if c == "1":
-        m = num("m: ")
-        v = num("v: ")
-        show("p", m * v if None not in [m, v] else None, "kg m/s")
-
+        m = num("m mass kg:")
+        v = num("v velocity m/s:")
+        if missing([m, v]):
+            return
+        solve("p=m*v", {"m": m, "v": v}, m * v, "kg m/s")
     elif c == "2":
-        F = num("F: ")
-        t = num("t: ")
-        show("J", F * t if None not in [F, t] else None, "N s")
-
+        F = num("F avg force N:")
+        t = num("t time s:")
+        if missing([F, t]):
+            return
+        solve("J=F*t", {"F": F, "t": t}, F * t, "N s")
     elif c == "3":
-        m = num("m: ")
-        v1 = num("v1: ")
-        v2 = num("v2: ")
-        show("dp", m * (v2 - v1) if None not in [m, v1, v2] else None, "N s")
+        m = num("m mass kg:")
+        v1 = num("v1 before m/s:")
+        v2 = num("v2 after m/s:")
+        if missing([m, v1, v2]):
+            return
+        solve("dp=m*(v2-v1)", {"m": m, "v1": v1, "v2": v2}, m * (v2 - v1), "N s")
+        print("dp = impulse J")
+    else:
+        return
 
     pause()
 
 # ---------- COLLISIONS ----------
 def collisions():
-    print("")
-    print("Collisions")
-    print("1 Elastic")
-    print("2 Inelastic (stick)")
-    print("")
+    print("\nCOLLISIONS")
+    print("1 Elastic (KE is kept)")
+    print("2 Inelastic (they stick)")
 
     c = input(">")
+    if c != "1" and c != "2":
+        return
+
+    print("Left is negative")
+    m1 = num("m1 kg:")
+    m2 = num("m2 kg:")
+    v1 = num("v1 before m/s:")
+    v2 = num("v2 before m/s:")
+    if missing([m1, m2, v1, v2]):
+        return
+
+    q = {"m1": m1, "m2": m2, "v1": v1, "v2": v2}
+    total = m1 + m2
 
     if c == "1":
-        m1 = num("m1: ")
-        m2 = num("m2: ")
-        v1 = num("v1: ")
-        v2 = num("v2: ")
-
-        if None in [m1, m2, v1, v2]:
-            pause()
-            return
-
-        try:
-            total = m1 + m2
-            v1f = ((m1 - m2) * v1 + 2 * m2 * v2) / total
-            v2f = ((m2 - m1) * v2 + 2 * m1 * v1) / total
-            show("v1f", v1f, "m/s")
-            show("v2f", v2f, "m/s")
-        except ZeroDivisionError:
-            print("undefined (div by 0)")
-
-    elif c == "2":
-        m1 = num("m1: ")
-        m2 = num("m2: ")
-        v1 = num("v1: ")
-        v2 = num("v2: ")
-
-        if None in [m1, m2, v1, v2]:
-            pause()
-            return
-
-        try:
-            vf = (m1 * v1 + m2 * v2) / (m1 + m2)
-            show("vf", vf, "m/s")
-        except ZeroDivisionError:
-            print("undefined (div by 0)")
+        solve("v1f=((m1-m2)*v1+2*m2*v2)/(m1+m2)", q,
+              ((m1 - m2) * v1 + 2 * m2 * v2) / total, "m/s")
+        pause()
+        solve("v2f=((m2-m1)*v2+2*m1*v1)/(m1+m2)", q,
+              ((m2 - m1) * v2 + 2 * m1 * v1) / total, "m/s")
+    else:
+        solve("vf=(m1*v1+m2*v2)/(m1+m2)", q, (m1 * v1 + m2 * v2) / total, "m/s")
 
     pause()
 
 # ---------- CIRCULAR ----------
 def circular():
-    print("")
-    print("Circular Motion")
-    print("a = v^2 / r")
-    print("T = 2 pi r / v")
-    print("v = 2 pi r / T")
-    print("w = v / r")
-    print("")
+    print("\nCIRCULAR MOTION")
+    print("1 a = v^2 / r (to center)")
+    print("2 T = 2 pi r / v")
+    print("3 v = 2 pi r / T")
+    print("4 w = v / r")
 
-    c = input("1 a  2 T  3 v  4 w: ")
+    c = input(">")
+    if c not in ("1", "2", "3", "4"):
+        return
 
-    try:
-        if c == "1":
-            v = num("v: ")
-            r = num("r: ")
-            if None in [v, r]:
-                pause()
-                return
-            show("a_c", v * v / r, "m/s^2")
+    r = num("r radius m:")
+    if c == "3":
+        T = num("T period s:")
+        if missing([T, r]):
+            return
+        solve("v=2*pi*r/T", {"r": r, "T": T}, 2 * math.pi * r / T, "m/s")
+        pause()
+        return
 
-        elif c == "2":
-            v = num("v: ")
-            r = num("r: ")
-            if None in [v, r]:
-                pause()
-                return
-            show("T", 2 * math.pi * r / v, "s")
-
-        elif c == "3":
-            T = num("T: ")
-            r = num("r: ")
-            if None in [T, r]:
-                pause()
-                return
-            show("v", 2 * math.pi * r / T, "m/s")
-
-        elif c == "4":
-            v = num("v: ")
-            r = num("r: ")
-            show("w", v / r if None not in [v, r] else None, "rad/s")
-    except ZeroDivisionError:
-        print("undefined (div by 0)")
+    v = num("v speed m/s:")
+    if missing([v, r]):
+        return
+    q = {"v": v, "r": r}
+    if c == "1":
+        solve("a=v^2/r", q, v * v / r, "m/s^2")
+    elif c == "2":
+        solve("T=2*pi*r/v", q, 2 * math.pi * r / v, "s")
+    else:
+        solve("w=v/r", q, v / r, "rad/s")
 
     pause()
 
@@ -173,61 +205,58 @@ def circular():
 def gravitation():
     G = 6.674e-11
 
-    print("")
-    print("Gravitation")
-    print("Fg = G m1 m2 / r^2")
-    print("g = G M / R^2")
-    print("T = 2 pi sqrt(r^3 / GM)")
-    print("")
+    print("\nGRAVITATION")
+    print("G = 6.674e-11")
+    print("1 F = G m1 m2 / r^2")
+    print("2 g = G M / R^2")
+    print("3 T = 2pi sqrt(r^3/(GM))")
 
-    c = input("1 Fg  2 g  3 orbit: ")
+    c = input(">")
 
-    try:
-        if c == "1":
-            m1 = num("m1: ")
-            m2 = num("m2: ")
-            r = num("r: ")
-            show("F", G * m1 * m2 / (r * r) if None not in [m1, m2, r] else None, "N")
-
-        elif c == "2":
-            M = num("M: ")
-            R = num("R: ")
-            show("g", G * M / (R * R) if None not in [M, R] else None, "m/s^2")
-
-        elif c == "3":
-            M = num("M: ")
-            r = num("r: ")
-            if None not in [M, r]:
-                val = r ** 3 / (G * M)
-                if val < 0:
-                    print("no real solution")
-                else:
-                    show("T", 2 * math.pi * math.sqrt(val), "s")
-            else:
-                show("T", None, "s")
-    except ZeroDivisionError:
-        print("undefined (div by 0)")
+    if c == "1":
+        m1 = num("m1 kg:")
+        m2 = num("m2 kg:")
+        r = num("r between centers m:")
+        if missing([m1, m2, r]):
+            return
+        solve("F=G*m1*m2/r^2", {"G": G, "m1": m1, "m2": m2, "r": r},
+              G * m1 * m2 / (r * r), "N")
+    elif c == "2":
+        M = num("M planet kg:")
+        R = num("R from center m:")
+        if missing([M, R]):
+            return
+        solve("g=G*M/R^2", {"G": G, "M": M, "R": R}, G * M / (R * R), "m/s^2")
+    elif c == "3":
+        M = num("M center mass kg:")
+        r = num("r orbit radius m:")
+        if missing([M, r]):
+            return
+        val = r ** 3 / (G * M)
+        if val < 0:
+            print("no real solution")
+        else:
+            solve("T=2*pi*sqrt(r^3/(G*M))", {"G": G, "M": M, "r": r},
+                  2 * math.pi * math.sqrt(val), "s")
+    else:
+        return
 
     pause()
 
 # ---------- TORQUE ----------
 def torque():
-    print("")
-    print("Torque")
-    print("tau = r F sin(angle)")
-    print("")
+    print("\nTORQUE (turning force)")
+    print("tau = r F sin(th)")
+    print("th: between r and F")
 
-    r = num("r: ")
-    F = num("F: ")
-    angle = num("angle (deg): ")
-
-    if None in [r, F, angle]:
-        pause()
+    r = num("r from pivot m:")
+    F = num("F force N:")
+    th = num("th angle deg:")
+    if missing([r, F, th]):
         return
 
-    tau = r * F * math.sin(math.radians(angle))
-    show("tau", tau, "N m")
-
+    s = round(math.sin(math.radians(th)), 10)
+    solve("tau=r*F*sin(th)", {"r": r, "F": F, "th": th}, r * F * s, "N m")
     pause()
 
 menu()

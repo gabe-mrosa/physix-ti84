@@ -10,8 +10,19 @@ a accel m/s^2:3
 t time s:
 1) t=(v-v0)/a
 2) t=(20-5)/3
+Try it, then [enter]
 3) t = 5 s
 ```
+
+## What it's for
+
+PHYSIX is for practice and for checking homework faster. It isn't meant to do the work for you.
+
+- You still have to know which formula a problem needs. The programs don't choose one.
+- It shows the formula and your numbers first, then waits so you can work it out before you see the answer.
+- The steps are there so you can find where your own work went wrong.
+
+Don't use it on a test or quiz unless your teacher allows calculator programs, and follow your class's rules for homework.
 
 ## Programs
 
@@ -42,7 +53,6 @@ Python programs share about 50 KB on the calculator, and all five add up to abou
 
 ## Limits
 
-- You choose the formula. The programs don't work out which one a problem needs.
 - Some formulas only go one way, such as pressure, torque and gravitation.
 - Kinematics assumes constant acceleration, and projectiles assume no air resistance and landing at launch height.
 

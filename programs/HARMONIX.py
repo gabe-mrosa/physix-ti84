@@ -5,6 +5,28 @@ W = 26  # screen width
 def pause():
     input("[enter] ")
 
+# menu: items are (label, function) or (label, submenu)
+def pick(title, items):
+    while True:
+        print("\n" + title)
+        for i in range(len(items)):
+            print(str(i + 1) + " " + items[i][0])
+        print("0 back")
+        c = input(">")
+        if c == "0":
+            return
+        if c.isdigit() and int(c) <= len(items):
+            name, go = items[int(c) - 1]
+            if type(go) is list:
+                pick(name, go)
+                continue
+            print("\n" + name)
+            try:
+                go()
+            except ZeroDivisionError:
+                print("undefined (div by 0)")
+            pause()
+
 def num(t):
     while True:
         s = input(t)
@@ -12,8 +34,20 @@ def num(t):
             return None
         try:
             return float(s)
-        except (ValueError, TypeError):
+        except ValueError:
             print("not a number")
+
+def one_blank(vals):
+    if vals.count(None) == 1:
+        return True
+    print("Leave exactly 1 blank")
+    return False
+
+def missing(vals):
+    if None in vals:
+        print("missing value(s)")
+        return True
+    return False
 
 # print s, cut to fit the screen
 def line(s):
@@ -64,54 +98,22 @@ def solve(eq, q, v, u):
     line("2) " + plug(eq, q))
     show("3) " + eq[:eq.find("=")], v, u)
 
-# ---------- MENU ----------
-def menu():
-    while True:
-        print("\nPHYSIX: HARMONIX")
-        print("1 Spring")
-        print("2 Pendulum")
-        print("3 SHM motion")
-        print("4 Harmonics")
-        print("0 Quit")
-
-        c = input(">")
-
-        if c == "1":
-            spring()
-        elif c == "2":
-            pendulum()
-        elif c == "3":
-            shm()
-        elif c == "4":
-            harmonics()
-        elif c == "0":
-            break
-
-# ---------- SPRING ----------
 def spring():
-    print("MASS ON A SPRING")
     print("T: time for one cycle")
-
     m = num("m mass kg:")
     k = num("k spring N/m:")
     A = num("A amp m (blank=skip):")
-    if None in [m, k]:
-        print("missing value(s)")
-        pause()
+    if missing([m, k]):
         return
     if m <= 0 or k <= 0:
         print("m and k must be > 0")
-        pause()
         return
-
     w = math.sqrt(k / m)
     T = 2 * math.pi / w
     q = {"m": m, "k": k, "A": A, "T": T, "w": w}
-
     solve("T=2*pi*sqrt(m/k)", q, T, "s")
     solve("f=1/T", q, 1 / T, "Hz")
     solve("w=sqrt(k/m)", q, w, "rad/s")
-
     if A is not None:
         pause()
         print("Fastest at the middle")
@@ -119,22 +121,16 @@ def spring():
         print("Most accel at the ends")
         solve("amax=w^2*A", q, w * w * A, "m/s^2")
 
-    pause()
-
-# ---------- PENDULUM ----------
 def pendulum():
-    print("T = 2pi sqrt(L/g)")
     print("Small swings only")
-
-    L = num("L m (blank: use T):")
-    T = num("T period s:") if L is None else None
+    L = num("L length m:")
+    T = num("T period s:")
     q = {"L": L, "T": T, "g": 9.8}
-
-    if L is None and T is None:
-        print("missing value(s)")
-    elif (T if L is None else L) <= 0:
+    if not one_blank([L, T]):
+        return
+    if (L or T or 0) <= 0:
         print("must be > 0")
-    elif L is not None:
+    elif T is None:
         T = 2 * math.pi * math.sqrt(L / 9.8)
         solve("T=2*pi*sqrt(L/g)", q, T, "s")
         q["T"] = T
@@ -142,75 +138,51 @@ def pendulum():
     else:
         solve("L=g*(T/(2*pi))^2", q, 9.8 * (T / (2 * math.pi)) ** 2, "m")
 
-    pause()
-
-# ---------- SHM ----------
 def shm():
-    print("x = A cos(w t + phi)")
     print("v = -A w sin(w t + phi)")
     print("a = -A w^2 cos(w t + phi)")
-
     A = num("A amplitude m:")
     w = num("w rad/s:")
     t = num("t time s:")
-    ph = num("phi start deg:")
-
-    if None in [A, w, t, ph]:
-        print("missing value(s)")
-        pause()
+    phi = num("phi start deg:")
+    if missing([A, w, t, phi]):
         return
-
-    ph = math.radians(ph)
-    p = w * t + ph
-    q = {"A": A, "w": w, "t": t, "phi": ph, "p": p}
-
+    phi = math.radians(phi)
+    p = w * t + phi
+    q = {"A": A, "w": w, "t": t, "phi": phi, "p": p}
     print("Angle p, phi in radians")
     solve("p=w*t+phi", q, p, "rad")
     solve("x=A*cos(p)", q, A * math.cos(p), "m")
     pause()
     solve("v=-A*w*sin(p)", q, -A * w * math.sin(p), "m/s")
     solve("a=-A*w^2*cos(p)", q, -A * w * w * math.cos(p), "m/s^2")
-    pause()
 
-# ---------- HARMONICS ----------
-def harmonics():
-    print("Standing waves")
-    print("1 string/open: f=n v/(2L)")
-    print("2 one end shut: f=n v/(4L)")
-
-    c = input(">")
-    if c != "1" and c != "2":
-        return
-
+# n goes up by step; d is the 2 or 4 under v
+def harmonics(eq, d, step):
     L = num("L length m:")
     v = num("v wave speed m/s:")
-    n = num("How many harmonics:")
-
-    if None in [L, v, n] or n < 1:
-        print("missing value(s)")
-        pause()
+    count = num("How many harmonics:")
+    if missing([L, v, count]):
         return
+    solve(eq, {"n": 1, "v": v, "L": L}, v / (d * L), "Hz")
+    n = 1
+    for i in range(int(count) - 1):
+        n += step
+        show("n=" + str(n) + ": f", n * v / (d * L), "Hz")
+        if i % 6 == 5:
+            pause()
 
-    try:
-        if c == "1":
-            eq = "f=n*v/(2*L)"
-            d = 2
-            s = 1
-        else:
-            print("Only odd n fit")
-            eq = "f=n*v/(4*L)"
-            d = 4
-            s = 2
-        k = 1
-        solve(eq, {"n": k, "v": v, "L": L}, k * v / (d * L), "Hz")
-        for i in range(int(n) - 1):
-            k += s
-            show("n=" + str(k) + ": f", k * v / (d * L), "Hz")
-            if i % 6 == 5:
-                pause()
-    except ZeroDivisionError:
-        print("undefined (div by 0)")
+def open_open():
+    harmonics("f=n*v/(2*L)", 2, 1)
 
-    pause()
+def one_shut():
+    print("Only odd n fit")
+    harmonics("f=n*v/(4*L)", 4, 2)
 
-menu()
+pick("PHYSIX: HARMONIX", [
+    ("Spring", spring),
+    ("T = 2pi sqrt(L/g)", pendulum),
+    ("x = A cos(w t + phi)", shm),
+    ("Standing waves", [
+        ("string/open: f=nv/(2L)", open_open),
+        ("one end shut: f=nv/(4L)", one_shut)])])

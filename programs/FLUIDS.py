@@ -5,6 +5,28 @@ W = 26  # screen width
 def pause():
     input("[enter] ")
 
+# menu: items are (label, function) or (label, submenu)
+def pick(title, items):
+    while True:
+        print("\n" + title)
+        for i in range(len(items)):
+            print(str(i + 1) + " " + items[i][0])
+        print("0 back")
+        c = input(">")
+        if c == "0":
+            return
+        if c.isdigit() and int(c) <= len(items):
+            name, go = items[int(c) - 1]
+            if type(go) is list:
+                pick(name, go)
+                continue
+            print("\n" + name)
+            try:
+                go()
+            except ZeroDivisionError:
+                print("undefined (div by 0)")
+            pause()
+
 def num(t):
     while True:
         s = input(t)
@@ -12,8 +34,20 @@ def num(t):
             return None
         try:
             return float(s)
-        except (ValueError, TypeError):
+        except ValueError:
             print("not a number")
+
+def one_blank(vals):
+    if vals.count(None) == 1:
+        return True
+    print("Leave exactly 1 blank")
+    return False
+
+def missing(vals):
+    if None in vals:
+        print("missing value(s)")
+        return True
+    return False
 
 # print s, cut to fit the screen
 def line(s):
@@ -64,140 +98,78 @@ def solve(eq, q, v, u):
     line("2) " + plug(eq, q))
     show("3) " + eq[:eq.find("=")], v, u)
 
+# same, for a square root
+def solve_root(eq, q, val, u):
+    if val < 0:
+        print("no real solution")
+    else:
+        solve(eq, q, math.sqrt(val), u)
+
 G = 9.8
 
-# ---------- MENU ----------
-def menu():
-    while True:
-        print("\nPHYSIX: FLUIDS")
-        print("1 Pressure")
-        print("2 Buoyancy")
-        print("3 Continuity")
-        print("4 Bernoulli")
-        print("5 Waves")
-        print("0 Quit")
+def press_area():
+    F = num("F force N:")
+    A = num("A area m^2:")
+    if not missing([F, A]):
+        solve("P=F/A", {"F": F, "A": A}, F / A, "Pa")
 
-        c = input(">")
-
-        try:
-            if c == "1":
-                pressure()
-            elif c == "2":
-                buoyancy()
-            elif c == "3":
-                continuity()
-            elif c == "4":
-                bernoulli()
-            elif c == "5":
-                waves()
-            elif c == "0":
-                break
-        except ZeroDivisionError:
-            print("undefined (div by 0)")
-            pause()
-
-# ---------- PRESSURE ----------
-def pressure():
-    print("\nPRESSURE")
-    print("1 P = F / A")
-    print("2 P = P0 + rho g h")
-
-    c = input(">")
-
-    if c == "1":
-        F = num("F force N:")
-        A = num("A area m^2:")
-        if None in [F, A]:
-            print("missing value(s)")
-        else:
-            solve("P=F/A", {"F": F, "A": A}, F / A, "Pa")
-    elif c == "2":
-        print("P0: pressure at surface")
-        print("(open air = 101325 Pa)")
-        P0 = num("P0 Pa:")
-        rho = num("rho density kg/m^3:")
-        h = num("h depth m:")
-        if None in [P0, rho, h]:
-            print("missing value(s)")
-        else:
-            P = P0 + rho * G * h
-            solve("P=P0+rho*g*h", {"P0": P0, "rho": rho, "g": G, "h": h}, P, "Pa")
-            show("P", P / 101325, "atm")
-    else:
+def press_depth():
+    print("P0: pressure at surface")
+    print("(open air = 101325 Pa)")
+    P0 = num("P0 Pa:")
+    rho = num("rho density kg/m^3:")
+    h = num("h depth m:")
+    if missing([P0, rho, h]):
         return
+    P = P0 + rho * G * h
+    solve("P=P0+rho*g*h", {"P0": P0, "rho": rho, "g": G, "h": h}, P, "Pa")
+    show("P", P / 101325, "atm")
 
-    pause()
-
-# ---------- BUOYANCY ----------
 def buoyancy():
-    print("\nBUOYANCY: Fb = rho V g")
     print("Fb = weight of the fluid")
     print("pushed aside")
-
     rho = num("rho fluid kg/m^3:")
     V = num("V under fluid m^3:")
     m = num("m kg (blank=skip):")
-    if None in [rho, V]:
-        print("missing value(s)")
-        pause()
+    if missing([rho, V]):
         return
-
     Fb = rho * V * G
     q = {"rho": rho, "V": V, "g": G, "m": m, "Fb": Fb}
     solve("Fb=rho*V*g", q, Fb, "N")
+    if m is None:
+        return
+    F = m * G - Fb
+    solve("Fnet=m*g-Fb", q, F, "N")
+    if F > 0:
+        print("+ is down: it sinks")
+    elif F < 0:
+        print("- is up: it rises")
+    else:
+        print("0: neutral, it stays")
 
-    if m is not None:
-        F = m * G - Fb
-        solve("Fnet=m*g-Fb", q, F, "N")
-        if F > 0:
-            print("+ is down: it sinks")
-        elif F < 0:
-            print("- is up: it rises")
-        else:
-            print("0: neutral, it stays")
-
-    pause()
-
-# ---------- CONTINUITY ----------
 def continuity():
-    print("\nCONTINUITY")
-    print("A1 v1 = A2 v2")
     print("Narrow pipe = faster flow")
-    print("Leave the unknown blank")
-
     A1 = num("A1 area m^2:")
     v1 = num("v1 m/s:")
     A2 = num("A2 area m^2:")
     v2 = num("v2 m/s:")
     q = {"A1": A1, "v1": v1, "A2": A2, "v2": v2}
-
-    if [A1, v1, A2, v2].count(None) != 1:
-        print("Need exactly 3 values")
-        pause()
+    if not one_blank([A1, v1, A2, v2]):
         return
-
+    Q = A2 * v2 if None in [A1, v1] else A1 * v1
     if v2 is None:
-        solve("v2=A1*v1/A2", q, A1 * v1 / A2, "m/s")
+        solve("v2=A1*v1/A2", q, Q / A2, "m/s")
     elif v1 is None:
-        v1 = A2 * v2 / A1
-        solve("v1=A2*v2/A1", q, v1, "m/s")
+        solve("v1=A2*v2/A1", q, Q / A1, "m/s")
     elif A1 is None:
-        A1 = A2 * v2 / v1
-        solve("A1=A2*v2/v1", q, A1, "m^2")
+        solve("A1=A2*v2/v1", q, Q / v1, "m^2")
     else:
-        solve("A2=A1*v1/v2", q, A1 * v1 / v2, "m^2")
+        solve("A2=A1*v1/v2", q, Q / v2, "m^2")
+    show("Flow rate Q", Q, "m^3/s")
 
-    print("Flow rate Q = A v")
-    show("Q", A1 * v1, "m^3/s")
-    pause()
-
-# ---------- BERNOULLI ----------
 def bernoulli():
-    print("\nBERNOULLI")
     print("P + 1/2 rho v^2 + rho g h")
-    print("is the same at 1 and 2.")
-    print("Leave the unknown blank")
-
+    print("is the same at 1 and 2")
     rho = num("rho density kg/m^3:")
     P1 = num("P1 Pa:")
     v1 = num("v1 m/s:")
@@ -207,12 +179,8 @@ def bernoulli():
     h2 = num("h2 height m:")
     q = {"rho": rho, "P1": P1, "v1": v1, "h1": h1,
          "P2": P2, "v2": v2, "h2": h2, "g": G}
-
-    if rho is None or [P1, v1, h1, P2, v2, h2].count(None) != 1:
-        print("Need rho and 1 blank")
-        pause()
+    if missing([rho]) or not one_blank([P1, v1, h1, P2, v2, h2]):
         return
-
     if P1 is None:
         solve("P1=P2+0.5*rho*(v2^2-v1^2)+rho*g*(h2-h1)", q,
               P2 + 0.5 * rho * (v2 * v2 - v1 * v1) + rho * G * (h2 - h1), "Pa")
@@ -220,11 +188,11 @@ def bernoulli():
         solve("P2=P1+0.5*rho*(v1^2-v2^2)+rho*g*(h1-h2)", q,
               P1 + 0.5 * rho * (v1 * v1 - v2 * v2) + rho * G * (h1 - h2), "Pa")
     elif v1 is None:
-        root("v1=sqrt(v2^2+2*(P2-P1)/rho+2*g*(h2-h1))", q,
-             v2 * v2 + 2 * (P2 - P1) / rho + 2 * G * (h2 - h1))
+        solve_root("v1=sqrt(v2^2+2*(P2-P1)/rho+2*g*(h2-h1))", q,
+                   v2 * v2 + 2 * (P2 - P1) / rho + 2 * G * (h2 - h1), "m/s")
     elif v2 is None:
-        root("v2=sqrt(v1^2+2*(P1-P2)/rho+2*g*(h1-h2))", q,
-             v1 * v1 + 2 * (P1 - P2) / rho + 2 * G * (h1 - h2))
+        solve_root("v2=sqrt(v1^2+2*(P1-P2)/rho+2*g*(h1-h2))", q,
+                   v1 * v1 + 2 * (P1 - P2) / rho + 2 * G * (h1 - h2), "m/s")
     elif h1 is None:
         solve("h1=h2+(P2-P1)/(rho*g)+(v2^2-v1^2)/(2*g)", q,
               h2 + (P2 - P1) / (rho * G) + (v2 * v2 - v1 * v1) / (2 * G), "m")
@@ -232,40 +200,28 @@ def bernoulli():
         solve("h2=h1+(P1-P2)/(rho*g)+(v1^2-v2^2)/(2*g)", q,
               h1 + (P1 - P2) / (rho * G) + (v1 * v1 - v2 * v2) / (2 * G), "m")
 
-    pause()
-
-def root(eq, q, val):
-    if val < 0:
-        print("no real solution")
-    else:
-        solve(eq, q, math.sqrt(val), "m/s")
-
-# ---------- WAVES ----------
 def waves():
-    print("\nWAVES: v = f lam")
-    print("lam: length of one wave")
-    print("Leave the unknown blank")
-
     v = num("v speed m/s:")
     f = num("f frequency Hz:")
     lam = num("lam wavelength m:")
     q = {"v": v, "f": f, "lam": lam}
-
-    if [v, f, lam].count(None) != 1:
-        print("Need exactly 2 values")
-        pause()
+    if not one_blank([v, f, lam]):
         return
-
     if v is None:
         solve("v=f*lam", q, f * lam, "m/s")
     elif f is None:
         f = v / lam
         solve("f=v/lam", q, f, "Hz")
+        q["f"] = f
     else:
         solve("lam=v/f", q, v / f, "m")
-
-    q["f"] = f
     solve("T=1/f", q, 1 / f, "s")
-    pause()
 
-menu()
+pick("PHYSIX: FLUIDS", [
+    ("Pressure", [
+        ("P = F / A", press_area),
+        ("P = P0 + rho g h", press_depth)]),
+    ("Buoyancy: Fb = rho V g", buoyancy),
+    ("Continuity: A1 v1=A2 v2", continuity),
+    ("Bernoulli", bernoulli),
+    ("Waves: v = f lam", waves)])

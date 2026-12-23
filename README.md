@@ -30,12 +30,12 @@ t time s:
 3. Calculator program names can only be 8 characters, so name `KINEMATIX` something shorter when you send it, like `KINEMATX`.
 4. Open the Python App, pick a program, and run it.
 
-Python programs share about 50 KB on the calculator, and all five add up to about 42 KB. If you run out of room, load only the ones you need.
+Python programs share about 50 KB on the calculator, and all five add up to about 36 KB. If you run out of room, load only the ones you need.
 
 ## Using them
 
 - Pick a topic, then a formula. Each prompt says what the letter means and its unit.
-- Where it says "Leave the unknown blank", press enter on the value you want to find.
+- To find a value, leave it blank and press enter.
 - Use SI units: meters, kilograms, seconds. Prompts say when an angle is in degrees or radians.
 - g is 9.8 m/s^2.
 - If two times both work, it shows both.
@@ -48,4 +48,4 @@ Python programs share about 50 KB on the calculator, and all five add up to abou
 
 ## Credits
 
-Made by Gabriel Rosa. In December 2026, Claude (AI) helped add the step-by-step display and prompt definitions, fix bugs, and write this README.
+Made by Gabriel Rosa. In December 2026, Claude (AI) helped add the step-by-step display and prompt definitions, fix bugs, simplify the code, and write this README.
